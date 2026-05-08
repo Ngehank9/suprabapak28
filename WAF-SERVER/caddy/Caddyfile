@@ -1,0 +1,110 @@
+
+
+{
+    order coraza_waf first
+}
+
+bandingukt.uin-suka.ac.id {
+	tls /etc/caddy/certs/cert-bandingukt.pem /etc/caddy/certs/key-bandingukt.pem
+	coraza_waf {
+        load_owasp_crs
+        directives `
+            Include @coraza.conf-recommended
+            Include /etc/caddy/owasp-v4/crs-setup.conf
+            Include /etc/caddy/owasp-v4/rules/*.conf
+	                # --- 1. TUNING FORM LOGIN ---
+            # Mencegah Coraza memblokir password yang mengandung karakter unik
+            #SecRule REQUEST_FILENAME "@streq /app/login-proses.php" \
+            #    "id:10001,phase:1,pass,nolog,\
+            #    ctl:ruleRemoveTargetByTag=OWASP_CRS/WEB_ATTACK/SQLI;ARGS:password,\
+            #    ctl:ruleRemoveTargetByTag=OWASP_CRS/WEB_ATTACK/XSS;ARGS:password"
+
+            # --- 2. TUNING KEBOCORAN ERROR PHP ---
+            # Memaksa Coraza mengabaikan pesan "Warning/Notice" dari PHP khusus di folder /app/
+            # Rule 953100, 953110, 953120 adalah rule pendeteksi error PHP
+            #SecRule REQUEST_FILENAME "@beginsWith /app/" \
+            #    "id:10002,phase:1,pass,nolog,\
+            #    ctl:ruleRemoveById=953100,\
+            #    ctl:ruleRemoveById=953110,\
+            #    ctl:ruleRemoveById=953120"
+	
+	    SecRuleEngine on
+            SecAuditEngine on
+            SecAuditLogParts ABIJDEFHKZ
+            SecAuditLogType Serial
+            SecAuditLogFormat JSON
+            SecAuditLog /var/log/coraza/bandingukt.log
+        `
+    }
+    
+    
+    reverse_proxy 10.1.248.115:80 {
+	header_up Host {http.request.host}
+        header_up X-Real-IP {http.request.remote}
+        header_up X-Forwarded-For {http.request.remote}
+        header_up X-Forwarded-Proto {http.request.scheme}
+ }
+}
+
+ekkn.uin-suka.ac.id {
+
+    tls /etc/caddy/certs/cert-ekkn.pem /etc/caddy/certs/key-ekkn.pem
+
+    coraza_waf {
+        load_owasp_crs
+        directives `
+            Include @coraza.conf-recommended
+            Include /etc/caddy/owasp-v4/crs-setup.conf
+            Include /etc/caddy/owasp-v4/rules/*.conf
+
+            SecRuleEngine on
+            SecAuditEngine on
+            SecAuditLogParts ABIJDEFHKZ
+            SecAuditLogType Serial
+            SecAuditLogFormat JSON
+            SecAuditLog /var/log/coraza/ekkn.log
+        `
+    }
+
+
+    reverse_proxy 10.1.249.63:80 {
+	header_up Host {http.request.host}
+        header_up X-Real-IP {http.request.remote}
+        header_up X-Forwarded-For {http.request.remote}
+        header_up X-Forwarded-Proto {http.request.scheme}	
+	}
+}
+
+kehadiran.uin-suka.ac.id {
+
+    tls /etc/caddy/certs/cert-kehadiran.pem /etc/caddy/certs/key-kehadiran.pem
+
+    coraza_waf {
+        load_owasp_crs
+        directives `
+            Include @coraza.conf-recommended
+            Include /etc/caddy/owasp-v4/crs-setup.conf
+            Include /etc/caddy/owasp-v4/rules/*.conf
+
+            SecRuleEngine on
+            SecAuditEngine on
+            SecAuditLogParts ABIJDEFHKZ
+            SecAuditLogType Serial
+            SecAuditLogFormat JSON
+            SecAuditLog /var/log/coraza/kehadiran.log
+        `
+    }
+
+
+    reverse_proxy 10.1.248.121:80 {
+        header_up Host {http.request.host}
+        header_up X-Real-IP {http.request.remote}
+        header_up X-Forwarded-For {http.request.remote}
+        header_up X-Forwarded-Proto {http.request.scheme}
+        }
+}
+
+waf.uin-suka.ac.id {
+    tls internal
+    reverse_proxy kibana:5601
+}

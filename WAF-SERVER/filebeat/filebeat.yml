@@ -1,0 +1,28 @@
+filebeat.inputs:
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/coraza/bandingukt.log
+    fields:
+      log_type: bandingukt
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/coraza/ekkn.log
+    fields:
+      log_type: ekkn
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/coraza/kehadiran.log
+    fields:
+      log_type: kehadiran
+    fields_under_root: true
+
+output.logstash:
+  hosts: ["logstash:5044"]

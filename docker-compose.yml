@@ -1,0 +1,95 @@
+services:
+
+  # WAF + Reverse Proxy
+  waf:
+    build: ./WAF-SERVER/caddy
+    container_name: caddy-waf
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./WAF-SERVER/caddy:/etc/caddy
+      - coraza_logs_vol:/var/log/coraza
+      - caddy_logs_vol:/var/log/caddy
+      - ./WAF-SERVER/caddy/certs:/etc/caddy/certs
+    networks:
+      - wafnet
+
+  # filebeat
+  filebeat:
+    build: ./WAF-SERVER/filebeat
+    container_name: filebeat
+    restart: unless-stopped
+    user: root
+    volumes:
+      - coraza_logs_vol:/var/log/coraza
+      - caddy_logs_vol:/var/log/caddy
+      - filebeat_data:/usr/share/filebeat/data
+      - ./WAF-SERVER/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    depends_on:
+      - waf
+    networks:
+      - wafnet
+  #logstash
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.12.0
+    container_name: logstash
+    restart: unless-stopped
+    volumes:
+      - ./ELK-SERVER/logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    ports:
+      - "5044:5044"
+    environment:
+      xpack.monitoring.elasticsearch.hosts: "http://elasticsearch:9200"
+      xpack.monitoring.elasticsearch.username: "elastic"
+      xpack.monitoring.elasticsearch.password: "kurapika"
+    depends_on:
+      - elasticsearch
+    networks:
+      - wafnet
+
+  # Elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: "single-node"
+      xpack.security.enabled: "true"
+      ELASTIC_PASSWORD: "kurapika"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms2g -Xmx2g"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - wafnet
+
+  # Kibana
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    container_name: kibana
+    restart: unless-stopped
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: "http://elasticsearch:9200"
+      ELASTICSEARCH_USERNAME: "kibana_system"
+      ELASTICSEARCH_PASSWORD: "kurapika"
+      XPACK_SECURITY_ENCRYPTIONKEY: "qweasdZXC1234567890qweasdZXC1234567890"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: "qweasdZXC1234567890qweasdZXC1234567890"
+      XPACK_REPORTING_ENCRYPTIONKEY: "qweasdZXC1234567890qweasdZXC1234567890"
+    depends_on:
+      - elasticsearch
+    networks:
+      - wafnet
+
+networks:
+  wafnet:
+
+volumes:
+  es_data:
+  coraza_logs_vol:
+  caddy_logs_vol:
+  filebeat_data:

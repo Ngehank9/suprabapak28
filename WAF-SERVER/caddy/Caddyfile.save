@@ -1,0 +1,54 @@
+{
+    order coraza_waf first
+}
+
+#web a
+#:80 {
+
+    #tls admin@domainwebsite.com
+
+#    coraza_waf {
+#        load_owasp_crs
+#        directives `
+#            Include @coraza.conf-recommended
+#            Include /etc/caddy/owasp-v4/crs-setup.conf
+#            Include /etc/caddy/owasp-v4/rules/*.conf
+
+#            SecRuleEngine on
+#            SecAuditEngine RelevantOnly
+#            SecAuditLogParts ABIJDEFHKZ
+#            SecAuditLogType Serial
+#            SecAuditLogFormat JSON
+#            SecAuditLog /var/log/coraza/audit.log
+#        `
+#    }
+    
+    
+#    reverse_proxy 10.1.248.125:80
+#}
+
+
+:81 {
+
+#   #tls admin@domainwebsite.com
+
+    coraza_waf {
+        load_owasp_crs
+        directives `
+            Include @coraza.conf-recommended
+            Include /etc/caddy/owasp-v4/crs-setup.conf
+            Include /etc/caddy/owasp-v4/rules/*.conf
+
+            SecRuleEngine DetectionOnly
+            SecAuditEngine RelevantOnly
+            SecAuditLogParts ABIJDEFHKZ
+            SecAuditLogType Serial
+            SecAuditLogFormat JSON
+            SecAuditLog /var/log/coraza/web_a.log
+        `
+    }
+    
+    
+    reverse_proxy 10.1.248.115:81
+}
+
